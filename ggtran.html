@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English to Vietnamese Translator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #202124;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #1a73e8;
+            font-size: 28px;
+            font-weight: 400;
+            margin-bottom: 10px;
+        }
+
+        .translator-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .language-header {
+            display: flex;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .language-tab {
+            flex: 1;
+            padding: 16px 20px;
+            background: #f8f9fa;
+            font-size: 14px;
+            font-weight: 500;
+            color: #5f6368;
+            position: relative;
+        }
+
+        .language-tab.active {
+            background: white;
+            color: #1a73e8;
+        }
+
+        .language-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #1a73e8;
+        }
+
+        .translation-area {
+            display: flex;
+            min-height: 200px;
+        }
+
+        .input-section, .output-section {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .input-section {
+            border-right: 1px solid #e8eaed;
+        }
+
+        .text-input {
+            width: 100%;
+            min-height: 150px;
+            border: none;
+            outline: none;
+            font-size: 18px;
+            resize: vertical;
+            font-family: inherit;
+            color: #202124;
+        }
+
+        .text-input::placeholder {
+            color: #9aa0a6;
+        }
+
+        .text-output {
+            width: 100%;
+            min-height: 150px;
+            font-size: 18px;
+            font-family: inherit;
+            color: #202124;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .char-count {
+            font-size: 12px;
+            color: #9aa0a6;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: none;
+            border: 1px solid #dadce0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #5f6368;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #f1f3f4;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            color: #1a73e8;
+            font-style: italic;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .error {
+            display: none;
+            color: #ea4335;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .server-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e8eaed;
+            font-size: 13px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ea4335;
+        }
+
+        .status-indicator.online {
+            background: #34a853;
+        }
+
+        .segment-info {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .translation-area {
+                flex-direction: column;
+            }
+
+            .input-section {
+                border-right: none;
+                border-bottom: 1px solid #e8eaed;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>English to Vietnamese Translator</h1>
+            <p>Powered by Transformer Neural Network</p>
+        </div>
+
+        <div class="translator-container">
+            <div class="server-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="statusText">Checking server...</span>
+            </div>
+
+            <div class="language-header">
+                <div class="language-tab active">English</div>
+                <div class="language-tab">Tiếng Việt</div>
+            </div>
+
+            <div class="translation-area">
+                <div class="input-section">
+                    <textarea 
+                        class="text-input" 
+                        placeholder="Enter text to translate..."
+                        id="inputText"
+                    ></textarea>
+                    <div class="action-buttons">
+                        <div class="char-count">
+                            <span id="charCount">0</span> characters
+                        </div>
+                        <div class="buttons">
+                            <button class="btn" id="clearBtn">Clear</button>
+                            <button class="btn" id="copyInputBtn">Copy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="output-section">
+                    <div class="text-output" id="outputText">Translation will appear here...</div>
+                    <div class="loading" id="loading">🔄 Translating...</div>
+                    <div class="error" id="error"></div>
+                    <div class="segment-info" id="segmentInfo"></div>
+                    <div class="action-buttons">
+                        <div></div>
+                        <div class="buttons">
+                            <button class="btn" id="copyOutputBtn">Copy Translation</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_URL = 'http://127.0.0.1:8080';
+        
+        // DOM Elements
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const charCount = document.getElementById('charCount');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyInputBtn = document.getElementById('copyInputBtn');
+        const copyOutputBtn = document.getElementById('copyOutputBtn');
+        const loading = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        const segmentInfo = document.getElementById('segmentInfo');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+
+        let translateTimeout = null;
+
+        // Check server status on load
+        checkServerStatus();
+
+        // Character counter
+        inputText.addEventListener('input', function() {
+            const count = this.value.length;
+            charCount.textContent = count;
+
+            // Auto translate with debouncing
+            clearTimeout(translateTimeout);
+            if (this.value.trim()) {
+                translateTimeout = setTimeout(() => {
+                    translateText();
+                }, 800);
+            } else {
+                outputText.textContent = 'Translation will appear here...';
+                segmentInfo.textContent = '';
+                errorDiv.classList.remove('show');
+            }
+        });
+
+        // Clear button
+        clearBtn.addEventListener('click', function() {
+            inputText.value = '';
+            outputText.textContent = 'Translation will appear here...';
+            charCount.textContent = '0';
+            segmentInfo.textContent = '';
+            errorDiv.classList.remove('show');
+        });
+
+        // Copy buttons
+        copyInputBtn.addEventListener('click', function() {
+            if (inputText.value) {
+                navigator.clipboard.writeText(inputText.value).then(() => {
+                    showToast('✓ Input text copied!');
+                });
+            }
+        });
+
+        copyOutputBtn.addEventListener('click', function() {
+            const text = outputText.textContent;
+            if (text && text !== 'Translation will appear here...') {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('✓ Translation copied!');
+                });
+            }
+        });
+
+        // Check server status
+        async function checkServerStatus() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'ok' && data.model_loaded) {
+                    statusIndicator.classList.add('online');
+                    statusText.textContent = `Server online (${data.device})`;
+                } else {
+                    statusText.textContent = 'Server issue - model not loaded';
+                }
+            } catch (error) {
+                statusText.textContent = 'Server offline - please start the server';
+                showError('Cannot connect to server. Make sure the Flask server is running on port 5000.');
+            }
+        }
+
+        // Main translation function
+        async function translateText() {
+            const text = inputText.value.trim();
+            if (!text) return;
+
+            // Show loading state
+            loading.classList.add('show');
+            errorDiv.classList.remove('show');
+            outputText.textContent = '';
+            segmentInfo.textContent = '';
+
+            try {
+                const response = await fetch(`${API_URL}/translate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Display translation
+                outputText.textContent = data.translation || 'No translation available';
+
+                // Show segment info if text was split
+                if (data.num_segments > 1) {
+                    segmentInfo.textContent = `ℹ Text was split into ${data.num_segments} segments for optimal translation`;
+                }
+
+            } catch (error) {
+                console.error('Translation error:', error);
+                showError(`Translation failed: ${error.message}`);
+                outputText.textContent = 'Translation failed';
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        // Toast notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #323232;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 24px;
+                z-index: 1000;
+                font-size: 14px;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 2000);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + K to clear
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                clearBtn.click();
+            }
+            
+            // Ctrl/Cmd + Enter to translate
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                translateText();
+            }
+        });
+    </script>
+</body>
+</html>
